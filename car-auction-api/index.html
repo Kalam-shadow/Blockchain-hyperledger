@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Auction Dashboard</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f4f4f4; }
+        h1 { text-align: center; }
+        .container { max-width: 1000px; margin: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .card { background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .card h2 { margin-top: 0; }
+        input[type="text"], input[type="number"] { width: 90%; padding: 8px; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px; }
+        button { padding: 8px 12px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; margin-right: 5px; }
+        button:hover { background: #0056b3; }
+        pre { background: #eee; padding: 10px; border-radius: 4px; overflow-x: auto; }
+        .full-width { grid-column: 1 / -1; }
+    </style>
+</head>
+<body>
+
+    <h1 class="full-width">Car Auction Dashboard</h1>
+
+    <div class="container">
+        <div class="card">
+            <h2>1. Create Vehicle</h2>
+            <input type="text" id="vin" placeholder="VIN (e.g., VIN456)">
+            <input type="text" id="make" placeholder="Make (e.g., Honda)">
+            <input type="text" id="model" placeholder="Model (e.g., Civic)">
+            <input type="text" id="color" placeholder="Color (e.g., Red)">
+            <input type="text" id="owner" placeholder="Owner ID (e.g., MEMBER001)">
+            <button onclick="createVehicle()">Create Vehicle</button>
+        </div>
+
+        <div class="card">
+            <h2>2. Create Auction</h2>
+            <input type="text" id="auctionID" placeholder="Auction ID (e.g., AUC100)">
+            <input type="text" id="auctionVin" placeholder="Vehicle VIN (e.g., VIN456)">
+            <input type="number" id="reservePrice" placeholder="Reserve Price (e.g., 15000)">
+            <button onclick="createAuction()">Create Auction</button>
+        </div>
+
+        <div class="card">
+            <h2>3. Make a Bid</h2>
+            <input type="text" id="bidAuctionID" placeholder="Auction ID (e.g., AUC100)">
+            <input type="number" id="bidAmount" placeholder="Bid Amount (e.g., 16000)">
+            <input type="text" id="bidderID" placeholder="Your Member ID (e.g., MEMBER002)">
+            <button onclick="makeBid()">Make Bid</button>
+        </div>
+
+        <div class="card">
+            <h2>4. Query & Close</h2>
+            <input type="text" id="queryID" placeholder="Enter Vehicle VIN or Auction ID">
+            <button onclick="queryVehicle()">Query Vehicle</button>
+            <button onclick="queryAuction()">Query Auction</button>
+            <hr style="margin: 15px 0;">
+            <input type="text" id="closeAuctionID" placeholder="Auction ID to Close">
+            <button onclick="closeAuction()">Close Auction</button>
+        </div>
+
+        <div class="card full-width">
+            <h2>Results</h2>
+            <pre id="results">API responses will appear here...</pre>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = `http://${window.location.hostname}:8080`;
+        const resultsBox = document.getElementById('results');
+
+        function showResult(data) {
+            resultsBox.textContent = JSON.stringify(data, null, 2);
+        }
+
+        async function createVehicle() {
+            const body = {
+                vin: document.getElementById('vin').value,
+                make: document.getElementById('make').value,
+                model: document.getElementById('model').value,
+                color: document.getElementById('color').value,
+                owner: document.getElementById('owner').value,
+            };
+            const response = await fetch(`${API_URL}/vehicles`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            showResult(await response.json());
+        }
+
+        async function createAuction() {
+            const body = {
+                auctionID: document.getElementById('auctionID').value,
+                vin: document.getElementById('auctionVin').value,
+                reservePrice: document.getElementById('reservePrice').value
+            };
+            const response = await fetch(`${API_URL}/auctions`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            showResult(await response.json());
+        }
+
+        async function makeBid() {
+            const body = {
+                auctionID: document.getElementById('bidAuctionID').value,
+                bidAmount: document.getElementById('bidAmount').value,
+                bidderID: document.getElementById('bidderID').value
+            };
+            const response = await fetch(`${API_URL}/bids`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body)
+            });
+            showResult(await response.json());
+            // Auto-refresh auction status
+            setTimeout(() => document.getElementById('queryID').value = body.auctionID, 500);
+            setTimeout(() => queryAuction(), 500);
+        }
+
+        async function queryVehicle() {
+            const vin = document.getElementById('queryID').value;
+            const response = await fetch(`${API_URL}/vehicles/${vin}`);
+            showResult(await response.json());
+        }
+
+        async function queryAuction() {
+            const id = document.getElementById('queryID').value;
+            const response = await fetch(`${API_URL}/auctions/${id}`);
+            showResult(await response.json());
+        }
+
+        async function closeAuction() {
+            const auctionID = document.getElementById('closeAuctionID').value;
+            const response = await fetch(`${API_URL}/auctions/close`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ auctionID })
+            });
+            showResult(await response.json());
+            // Auto-refresh vehicle and auction
+            setTimeout(() => document.getElementById('queryID').value = auctionID, 500);
+            setTimeout(() => queryAuction(), 500);
+        }
+    </script>
+</body>
+</html>
